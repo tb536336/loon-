@@ -22,7 +22,7 @@ scriptings:
   - http_request:
       name: 拼多多 CK 自动捕获
       match: "^https?://(m\\.pinduoduo\\.net|api\\.pinduoduo\\.com|mobile\\.yangkeduo\\.com)/"
-      script_url: ./pdddk_egern.js
+      script_url: "https://raw.githubusercontent.com/tb536336/loon-/refs/heads/master/pdddk_egern.js"
       timeout: 10
       update_interval: 86400
 
@@ -30,7 +30,7 @@ scriptings:
   - schedule:
       name: 拼多多每日打卡
       cron: "0 8 * * *"
-      script_url: ./pdddk_egern.js
+      script_url: "https://raw.githubusercontent.com/tb536336/loon-/refs/heads/master/pdddk_egern.js"
       timeout: 60
       update_interval: 86400
 
