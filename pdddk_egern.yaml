@@ -1,6 +1,24 @@
 
-name: 拼多多打卡
-description: 拼多多百亿补贴会员自动打卡
+
+name: 拼多多百亿补贴打卡
+description: 自动获取 CK，每日定时打卡，可自定义开关和时间
+author: tb536336
+
+icon: gift.fill
+
+env_schema:
+  AUTO_CAPTURE:
+    name: CK 自动获取
+    description: 开启后，自动捕获拼多多请求中的登录凭证
+    options:
+      - "true"
+      - "false"
+    default_value: "true"
+
+  CHECKIN_TIME:
+    name: 每日打卡时间
+    description: 24小时制，格式 HH:mm，例如 08:00、09:30
+    default_value: "08:00"
 
 scriptings:
   - http_request:
@@ -11,8 +29,8 @@ scriptings:
       update_interval: 86400
 
   - schedule:
-      name: 拼多多每日打卡
-      cron: "0 8 * * *"
+      name: 拼多多每日自动打卡
+      cron: "* * * * *"
       script_url: "https://raw.githubusercontent.com/tb536336/loon-/refs/heads/master/pdddk_egern.js"
       timeout: 60
       update_interval: 86400
