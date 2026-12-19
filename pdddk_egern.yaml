@@ -1,0 +1,25 @@
+# 拼多多百亿补贴会员自动打卡
+# 将 pdddk_egern.js 与本模块文件放在 Egern 可访问的同一目录。
+# 若使用远程托管，请将下方 ./pdddk_egern.js 替换为该 JS 文件的 HTTPS 地址。
+
+name: 拼多多打卡
+description: 自动捕获拼多多登录凭证，每日查询并执行百亿补贴会员打卡
+scriptings:
+  - http_request:
+      name: 拼多多 CK 自动捕获
+      match: "^https?://(m\\.pinduoduo\\.net|api\\.pinduoduo\\.com|mobile\\.yangkeduo\\.com)/"
+      script_url: ./pdddk_egern.js
+      timeout: 10
+      update_interval: 86400
+  - schedule:
+      name: 拼多多每日打卡
+      cron: "0 8 * * *"
+      script_url: ./pdddk_egern.js
+      timeout: 60
+      update_interval: 86400
+
+mitm:
+  hostnames:
+    - m.pinduoduo.net
+    - api.pinduoduo.com
+    - mobile.yangkeduo.com
