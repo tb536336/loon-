@@ -47,6 +47,8 @@ function mergeCookies(dst, src) {
   return changed;
 }
 function capture(ctx) {
+  if (ctx.env && ctx.env.AUTO_CAPTURE === "false") return;
+
   const req = ctx.request;
   if (!req) return;
   const url = String(req.url || "");
