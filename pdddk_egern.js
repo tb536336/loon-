@@ -89,15 +89,24 @@ function capture(ctx) {
     st.pageUrl = referer; dirty = true;
   }
 
-  if (dirty) {
-    st.updatedAt = Date.now();
-    save(ctx, st);
-    if (st.token && st.token !== oldToken) {
-      log(ctx, "登录凭证已" + (oldToken ? "更新" : "获取"));
-      notify(ctx, oldToken ? "CK 已更新" : "CK 获取成功",
-        oldToken ? "已捕获新的登录凭证" : "登录凭证已自动保存，每日自动打卡");
-    }
-  }
+  
+if (dirty) {
+  st.updatedAt = Date.now();
+  save(ctx, st);
+}
+
+// 首次确认 Token 和用户 ID 均已获取时通知一次
+if (st.token && st.uid && !st.captureNotified) {
+  st.captureNotified = true;
+  save(ctx, st);
+  notify(ctx, "CK 获取成功", "AccessToken 和用户 ID 已获取并保存，每日自动打卡已就绪");
+}
+
+// Token 真正发生变化时通知更新
+else if (st.token && st.token !== oldToken) {
+  notify(ctx, "CK 已更新", "已捕获新的登录凭证");
+}
+
 }
 function cookieLine(st) {
   const map = Object.assign({}, st.cookies || {});
