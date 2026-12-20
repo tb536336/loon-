@@ -51,6 +51,7 @@ function capture(ctx) {
 
   const req = ctx.request;
   if (!req) return;
+    notify(ctx, "调试", "捕获入口已触发：" + req.url);
   const url = String(req.url || "");
   const h = req.headers;
   const st = load(ctx);
