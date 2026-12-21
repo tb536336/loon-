@@ -1,7 +1,9 @@
 // 机场订阅流量通知 (Loon cron script)
-// 参数: {subs: [{name, url}, ...]} 由插件 [Argument] 传入
+// 参数: {name1,url1,name2,url2,name3,url3} 由插件 [Argument] 传入
 const arg = typeof $argument === 'object' ? $argument : {};
-const subs = [1,2,3].map(i => ({name: arg['name'+i] || ('订阅'+i), url: arg['url'+i]})).filter(s => s.url && !/^\{/.test(s.url));
+const subs = [1, 2, 3]
+  .map(i => ({ name: arg['name' + i] || ('订阅' + i), url: arg['url' + i] }))
+  .filter(s => s.url && !/^\{/.test(s.url));
 
 function fmt(b) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -14,37 +16,51 @@ function fmtDate(ts) {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
-function fetchSub(sub) {
+function tryFetch(url, opts) {
   return new Promise(resolve => {
-    $httpClient.get({
-      url: sub.url,
-      headers: { 'User-Agent': 'clash-verge/v2.0' },
-      timeout: 15000
-    }, (err, resp) => {
-      if (err || !resp) return resolve(`${sub.name}: 获取失败`);
+    const req = { url, headers: { 'User-Agent': opts.ua }, timeout: 15000 };
+    if (opts.node) req.node = opts.node;
+    $httpClient.get(req, (err, resp) => {
+      if (err || !resp) return resolve(null);
       const headers = resp.headers || {};
-      let info = null;
       for (const k of Object.keys(headers)) {
-        if (k.toLowerCase() === 'subscription-userinfo') info = headers[k];
+        if (k.toLowerCase() === 'subscription-userinfo') return resolve(headers[k]);
       }
-      if (!info) return resolve(`${sub.name}: 无流量信息（订阅未返回 userinfo）`);
-      const kv = {};
-      info.split(';').forEach(part => {
-        const m = part.trim().match(/^(\w+)=(\d+)$/);
-        if (m) kv[m[1]] = parseInt(m[2], 10);
-      });
-      const used = (kv.upload || 0) + (kv.download || 0);
-      const total = kv.total || 0;
-      const remain = Math.max(total - used, 0);
-      const pct = total ? (remain / total * 100).toFixed(0) : '?';
-      let line = `${sub.name}: 剩余 ${fmt(remain)} / ${fmt(total)} (${pct}%)`;
-      if (kv.expire) {
-        const days = Math.ceil((kv.expire * 1000 - Date.now()) / 86400000);
-        line += `，到期 ${fmtDate(kv.expire)}（剩 ${days} 天）`;
-      }
-      resolve(line);
+      resolve('__no_userinfo__');
     });
   });
+}
+async function fetchSub(sub) {
+  // 依次尝试: 直连+clash UA -> 默认路由+clash UA -> 直连+Shadowrocket UA
+  const attempts = [
+    { node: 'DIRECT', ua: 'clash-verge/v2.0' },
+    { ua: 'clash-verge/v2.0' },
+    { node: 'DIRECT', ua: 'Shadowrocket/2.2' }
+  ];
+  let sawNoUserinfo = false;
+  for (const a of attempts) {
+    const info = await tryFetch(sub.url, a);
+    if (info === '__no_userinfo__') { sawNoUserinfo = true; continue; }
+    if (!info) continue;
+    const kv = {};
+    info.split(';').forEach(part => {
+      const m = part.trim().match(/^(\w+)=(\d+)$/);
+      if (m) kv[m[1]] = parseInt(m[2], 10);
+    });
+    const used = (kv.upload || 0) + (kv.download || 0);
+    const total = kv.total || 0;
+    const remain = Math.max(total - used, 0);
+    const pct = total ? (remain / total * 100).toFixed(0) : '?';
+    let line = `${sub.name}: 剩余 ${fmt(remain)} / ${fmt(total)} (${pct}%)`;
+    if (kv.expire) {
+      const days = Math.ceil((kv.expire * 1000 - Date.now()) / 86400000);
+      line += `，到期 ${fmtDate(kv.expire)}（剩 ${days} 天）`;
+    }
+    return line;
+  }
+  return sawNoUserinfo
+    ? `${sub.name}: 无流量信息（订阅未返回 userinfo）`
+    : `${sub.name}: 获取失败`;
 }
 (async () => {
   if (!subs.length) {
