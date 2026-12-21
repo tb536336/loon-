@@ -1,0 +1,16 @@
+#!name = 订阅流量通知
+#!desc = 每日定时通知机场订阅剩余流量与到期日期。在插件参数里填订阅名称和链接（最多3个，不用的留空）。
+#!author = Muse for Jeff
+#!tag = 订阅,流量
+
+[Argument]
+cron = input,"0 9 * * *",tag=通知时间,desc=Cron 表达式，默认每天 09:00（分 时 日 月 周）
+name1 = input,"",tag=订阅1名称
+url1 = input,"",tag=订阅1链接
+name2 = input,"",tag=订阅2名称
+url2 = input,"",tag=订阅2链接
+name3 = input,"",tag=订阅3名称
+url3 = input,"",tag=订阅3链接
+
+[Script]
+cron ${cron} then script("https://raw.githubusercontent.com/tb536336/loon-/master/SubInfo_Loon.js", {${name1}, ${url1}, ${name2}, ${url2}, ${name3}, ${url3}}) with tag="订阅流量通知", timeout=60
