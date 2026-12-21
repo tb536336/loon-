@@ -18,7 +18,7 @@ function fmtDate(ts) {
 }
 function tryFetch(url, opts) {
   return new Promise(resolve => {
-    const req = { url, headers: { 'User-Agent': opts.ua }, timeout: 15000 };
+    const req = { url, headers: { 'User-Agent': opts.ua }, timeout: 10000 };
     if (opts.node) req.node = opts.node;
     $httpClient.get(req, (err, resp) => {
       if (err || !resp) return resolve(null);
@@ -31,11 +31,11 @@ function tryFetch(url, opts) {
   });
 }
 async function fetchSub(sub) {
-  // 依次尝试: 直连+clash UA -> 默认路由+clash UA -> 直连+Shadowrocket UA
+  // 依次尝试: 默认路由+clash UA -> 直连+clash UA -> 默认路由+Shadowrocket UA
   const attempts = [
-    { node: 'DIRECT', ua: 'clash-verge/v2.0' },
     { ua: 'clash-verge/v2.0' },
-    { node: 'DIRECT', ua: 'Shadowrocket/2.2' }
+    { node: 'DIRECT', ua: 'clash-verge/v2.0' },
+    { ua: 'Shadowrocket/2.2' }
   ];
   let sawNoUserinfo = false;
   for (const a of attempts) {
